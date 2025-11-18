@@ -1,0 +1,20 @@
+[versions]
+
+drools = "8.43.0.Final"
+junit = "5.10.0"
+annotations = "26.0.2-1"
+slf4j = "2.0.17"
+
+[libraries]
+
+drools-core = { group = "org.drools", name = "drools-core", version.ref = "drools" }
+drools-compiler = { group = "org.drools", name = "drools-compiler", version.ref = "drools" }
+drools-mvel = { group = "org.drools", name = "drools-mvel", version.ref = "drools" }
+
+
+junit-bom = { group = "org.junit", name = "junit-bom", version.ref = "junit" }
+junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter" }
+
+annotations = { group = "org.jetbrains", name = "annotations", version.ref = "annotations" }
+slf4j-api = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j" }
+slf4j-simple = { group = "org.slf4j", name = "slf4j-simple", version.ref = "slf4j" }

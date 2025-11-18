@@ -1,0 +1,131 @@
+package rules
+import unbosque.edu.co.model.PricingContext
+import unbosque.edu.co.model.PricingDecision
+
+dialect "mvel"
+
+/******************************************************
+ * 1. VETO
+ ******************************************************/
+rule "Veto - Margin Low"
+salience 300
+when
+    $ctx : PricingContext(marginLow == true)
+    $dec : PricingDecision(sku == $ctx.sku)
+then
+    $dec.setRemoveDiscount(true);
+    $dec.setApplyDiscount(false);
+    $dec.addRuleFired("Veto - MarginLow");
+end
+
+rule "Veto - SupplyLow && (DemandHigh || SalesHigh)"
+salience 290
+when
+    $ctx : PricingContext()
+    eval($ctx.isSupplyLow() && ($ctx.isDemandHigh() || $ctx.isSalesVolumeHigh()))
+    $dec : PricingDecision(sku == $ctx.sku)
+then
+    $dec.setRemoveDiscount(true);
+    $dec.setApplyDiscount(false);
+    $dec.addRuleFired("Veto - SupplyLow && (DemandHigh || SalesHigh)");
+end
+
+
+
+/******************************************************
+ * 2. REGLAS DE PRECIO
+ ******************************************************/
+rule "Increase - DemandHigh && SupplyLow"
+salience 200
+when
+    $ctx : PricingContext(demandHigh == true, supplyLow == true)
+    $dec : PricingDecision(sku == $ctx.sku, removeDiscount == false)
+then
+    $dec.setIncreasePrice(true);
+    $dec.addRuleFired("Increase - DemandHigh && SupplyLow");
+end
+
+rule "Increase - RestockLong && DemandHigh"
+salience 190
+when
+    $ctx : PricingContext(restockTimeLong == true, demandHigh == true)
+    $dec : PricingDecision(sku == $ctx.sku, removeDiscount == false)
+then
+    $dec.setIncreasePrice(true);
+    $dec.addRuleFired("Increase - RestockLong && DemandHigh");
+end
+
+rule "Decrease - SalesLow && !SupplyLow && !RestockLong"
+salience 180
+when
+    $ctx : PricingContext(salesVolumeLow == true, supplyLow == false, restockTimeLong == false)
+    $dec : PricingDecision(sku == $ctx.sku, removeDiscount == false)
+then
+    $dec.setDecreasePrice(true);
+    $dec.addRuleFired("Decrease - SalesLow && !SupplyLow && !RestockLong");
+end
+
+rule "Decrease - RestrictedReturn && SalesLow"
+salience 170
+when
+    $ctx : PricingContext(restrictedReturnPolicy == true, salesVolumeLow == true)
+    $dec : PricingDecision(sku == $ctx.sku, removeDiscount == false)
+then
+    $dec.setDecreasePrice(true);
+    $dec.addRuleFired("Decrease - RestrictedReturn && SalesLow");
+end
+
+
+
+/******************************************************
+ * 3. DESCUENTOS
+ ******************************************************/
+rule "Discount - SalesLow && MarginHigh"
+salience 100
+when
+    $ctx : PricingContext(salesVolumeLow == true, marginHigh == true)
+    $dec : PricingDecision(sku == $ctx.sku, removeDiscount == false)
+then
+    $dec.setApplyDiscount(true);
+    $dec.addRuleFired("Discount - SalesLow && MarginHigh");
+end
+
+rule "Discount - DemandLow OR SalesLow"
+salience 90
+when
+    $ctx : PricingContext()
+    eval(($ctx.isDemandLow() || $ctx.isSalesVolumeLow()) && !$ctx.isMarginLow())
+    $dec : PricingDecision(sku == $ctx.sku, removeDiscount == false)
+then
+    $dec.setApplyDiscount(true);
+    $dec.addRuleFired("Discount - (DemandLow || SalesLow)");
+end
+
+rule "Discount - RestrictedReturnPolicy"
+salience 80
+when
+    $ctx : PricingContext(restrictedReturnPolicy == true)
+    $dec : PricingDecision(sku == $ctx.sku, removeDiscount == false)
+then
+    $dec.setApplyDiscount(true);
+    $dec.addRuleFired("Discount - RestrictedReturnPolicy");
+end
+
+rule "Discount - ExtendedWarranty && SalesLow"
+salience 70
+when
+    $ctx : PricingContext(extendedWarranty == true, salesVolumeLow == true)
+    $dec : PricingDecision(sku == $ctx.sku, removeDiscount == false)
+then
+    $dec.setApplyDiscount(true);
+    $dec.addRuleFired("Discount - ExtWarranty && SalesLow");
+end
+
+rule "Normalize - Veto cancels discounts"
+salience 5
+when
+    $dec : PricingDecision(removeDiscount == true)
+then
+    $dec.setApplyDiscount(false);
+    $dec.addRuleFired("Normalize - RemoveDiscount");
+end
